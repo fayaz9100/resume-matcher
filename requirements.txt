@@ -1,4 +1,1 @@
-streamlit
-pdfplumber
-pandas
-supabase
+streamlit\npdfplumber\npandas\nsupabase\n
