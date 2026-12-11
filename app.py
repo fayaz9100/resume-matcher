@@ -30,7 +30,7 @@ def extract_text(name, data):
 def rank_resumes(resumes, jd):
     names = list(resumes)
     docs = [resumes[n] for n in names] + [jd]
-    tokenized = [[t for t in re.findall(r"(?u)\\b\\w\\w+\\b", d.lower()) if t not in STOP_WORDS] for d in docs]
+    tokenized = [[t for t in re.findall(r"(?u)\b\w\w+\b", d.lower()) if t not in STOP_WORDS] for d in docs]
     terms = [Counter(tuple(ts[i:i+s]) for s in (1, 2) for i in range(len(ts)-s+1)) for ts in tokenized]
     dfreq = Counter(term for doc in terms for term in doc)
     if not dfreq:
