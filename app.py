@@ -159,7 +159,17 @@ if not current_user():
         try:
             oauth = sb.auth.sign_in_with_oauth({"provider": "google", "options": {"redirect_to": os.getenv("APP_URL", "https://fayaz3245.online")}})
             if getattr(oauth, "url", None):
-                st.link_button("Continue with Google", oauth.url, use_container_width=True)
+                # Keep OAuth in the same browser tab/session so the PKCE verifier
+                # held by this Streamlit session is available on the callback.
+                import html
+                st.markdown(
+                    f'<a href="{html.escape(oauth.url, quote=True)}" target="_self" '
+                    'style="display:block;text-align:center;text-decoration:none;'
+                    'background:#ffffff;border:1px solid #d8dbea;border-radius:10px;'
+                    'padding:0.65rem 1rem;color:#172554;font-weight:600;">'
+                    'Continue with Google</a>',
+                    unsafe_allow_html=True,
+                )
         except Exception as exc:
             st.caption(f"Google sign-in is not available yet: {exc}")
     st.stop()
