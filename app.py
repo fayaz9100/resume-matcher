@@ -49,27 +49,15 @@ def save_session(session):
     st.session_state.user_email = session.user.email
 
 def current_user():
-    if st.session_state.get("access_token") and st.session_state.get("refresh_token"):
-        try:
-            response = sb.auth.set_session(st.session_state.access_token, st.session_state.refresh_token)
-            if getattr(response, "session", None):
-                save_session(response.session)
-            return True
-        except Exception:
-            for key in ("access_token", "refresh_token", "user_id", "user_email"):
-                st.session_state.pop(key, None)
-    return False
-
-# Supabase OAuth returns to this app with a PKCE authorization code.
-if st.query_params.get("code"):
-    try:
-        auth_response = sb.auth.exchange_code_for_session({"auth_code": st.query_params["code"]})
-        if auth_response.session:
-            save_session(auth_response.session)
-            st.query_params.clear()
-            st.rerun()
-    except Exception as exc:
-        st.error(f"Google sign-in could not be completed: {exc}")
+    # Streamlit reruns this script after button clicks. The Supabase client
+    # is kept in session_state and already holds the session established at
+    # sign-in; do not call set_session on every rerun because that can reuse
+    # a rotated refresh token and accidentally clear a valid login.
+    return bool(
+        st.session_state.get("user_id")
+        and st.session_state.get("access_token")
+        and st.session_state.get("refresh_token")
+    )
 
 def extract_text(name, data):
     if name.lower().endswith(".pdf"):
