@@ -9,8 +9,8 @@ $("#runAts").addEventListener("click",()=>{if(!$("#atsResume").value&&!$("#atsFi
 $("#runMatch").addEventListener("click",()=>{if(!$("#matchResume").selectedOptions.length){notify("Select at least one resume.");return}if(!$("#jobDescription").value.trim()){notify("Paste the job description first.");return}notify("Job matching API is not connected yet.");});
 
 /* Supabase connection settings: replace these two placeholders with your project's URL and public anon key. */
-const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
-const SUPABASE_ANON_KEY = "YOUR_SUPABASE_PUBLIC_ANON_KEY";
+const SUPABASE_URL = "https://kzhlrzcgfekqyzogufkf.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_aIAcrXqgElInu5I4KJ_a6Q_JdecDsJ2";
 let supabaseClient = null;
 let activeSession = null;
 async function connectSupabase() {
