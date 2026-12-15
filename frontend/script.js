@@ -2,7 +2,26 @@ const pages=["dashboard","resumes","ats","match","history"];let selectedFiles=[]
 const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];
 function notify(message){const t=$("#toast");t.textContent=message;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600)}
 function showPage(name){pages.forEach(p=>$("#page-"+p).classList.toggle("active-page",p===name));$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("#crumb").textContent=name==="ats"?"ATS Checker":name==="match"?"Match a Job":name==="history"?"Match History":name==="resumes"?"My Resumes":"Dashboard";$("#sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"})}
-$$(".nav-item").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));$$("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));$("#menuToggle").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));$("#workspaceHome").addEventListener("click",()=>showPage("dashboard"));$("#notificationButton").addEventListener("click",()=>notify("You have no new notifications."));document.querySelector(".more-button").addEventListener("click",async()=>{if(!supabaseClient){notify("Account connection is not ready.");return}if(!confirm("Do you want to sign out?"))return;const {error}=await supabaseClient.auth.signOut();if(error){notify(error.message);return}activeSession=null;toggleLogin(true);loginMessage("You have signed out.");});$("#year").textContent=new Date().getFullYear();$("#atsCount").textContent=localStorage.getItem("resumeMatchAtsChecks")||"0";
+$$(".nav-item").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));$$("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));$("#menuToggle").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));$("#workspaceHome").addEventListener("click",()=>showPage("dashboard"));$("#notificationButton").addEventListener("click",()=>notify("You have no new notifications."));document.querySelector(".more-button").addEventListener("click",async()=>{if(!supabaseClient){notify("Account connection is not ready.");return}if(!confirm("Do you want to sign out?"))return;const {error}=await supabaseClient.auth.signOut();if(error){notify(error.message);return}activeSession=null;toggleLogin(true);loginMessage("You have signed out.");});$("#year").textContent=new Date().getFullYear();$("#atsCount").textContent="—";
+async function loadAtsHistory() {
+  const list=$("#atsHistoryList");
+  try {
+    const history=await apiRequest("/api/ats-history");
+    $("#atsCount").textContent=String(history.length);
+    if(!history.length){
+      list.className="empty-state";
+      list.innerHTML='<div class="empty-icon">◉</div><strong>No ATS checks yet</strong><p>Your saved ATS reviews will appear here.</p>';
+      return;
+    }
+    list.className="resume-list";
+    list.innerHTML=history.map(item=>{
+      const date=item.created_at?new Date(item.created_at).toLocaleString():"Saved ATS check";
+      const checks=Array.isArray(item.checks)?item.checks:[];
+      return `<article class="panel"><div class="form-footer"><strong>${escapeHtml(date)}</strong><strong class="score-badge">${Number(item.score)||0}% ATS score</strong></div><p class="muted">${checks.filter(check=>check.passed).length} of ${checks.length} checks passed</p></article>`;
+    }).join("");
+  } catch(error) { notify(error.message); }
+}
+
 $("#resumeFiles").addEventListener("change",e=>{selectedFiles=[...e.target.files];$("#selectedFiles").textContent=selectedFiles.length?selectedFiles.map(f=>f.name).join(" · "):"No files selected";$("#uploadButton").disabled=!selectedFiles.length});
 async function apiRequest(path, options={}) {
   if (!activeSession?.access_token) throw new Error("Please sign in again.");
@@ -107,7 +126,7 @@ $("#runAts").addEventListener("click",async()=>{
     const form=new FormData();
     if(resumeId) form.append("resume_id",resumeId);
     else form.append("file",file);
-    const result=await apiRequest("/api/ats-check",{method:"POST",body:form});const atsTotal=Number(localStorage.getItem("resumeMatchAtsChecks")||0)+1;localStorage.setItem("resumeMatchAtsChecks",String(atsTotal));$("#atsCount").textContent=String(atsTotal);
+    const result=await apiRequest("/api/ats-check",{method:"POST",body:form});await loadAtsHistory();
     output.innerHTML=`<div class="panel"><h3>ATS Readiness Score: ${result.score}%</h3><p class="muted">Practical resume checks</p><div class="resume-list">${result.checks.map(check=>`<article class="resume-row"><div><strong>${escapeHtml(check.name)}</strong><small class="muted">${check.passed?"Passed":"Needs improvement"}${check.suggestion?" — "+escapeHtml(check.suggestion):""}</small></div><b>${check.passed?"✓":"!"}</b></article>`).join("")}</div><p class="fine-print">${escapeHtml(result.disclaimer)}</p></div>`;
   } catch(error){notify(error.message)}
   finally{button.disabled=false;button.textContent="Check resume"}
@@ -135,6 +154,7 @@ $("#runMatch").addEventListener("click",async()=>{
         <p class="fine-print">Keyword overlap estimate only; review the job requirements and tailor your resume honestly.</p>
       </article>`).join("")||'<div class="panel">No matching results were returned.</div>';
     await loadMatchHistory();
+    await loadAtsHistory();
     notify("Job matching completed.");
   }catch(error){notify(error.message);output.innerHTML=`<div class="panel error">${escapeHtml(error.message)}</div>`;}
   finally{button.disabled=false;button.textContent="Analyze match →"}
@@ -176,6 +196,7 @@ async function connectSupabase() {
         await loadPrivateWorkspace();
         await loadResumes();
         await loadMatchHistory();
+        await loadAtsHistory();
       } else {
         toggleLogin(true);
       }
