@@ -45,6 +45,31 @@ async function loadResumes() {
     });
   } catch (error) { notify(error.message); }
 }
+async function loadMatchHistory() {
+  const list=$("#historyList");
+  try {
+    const history=await apiRequest("/api/history");
+    $("#matchCount").textContent=history.length;
+    if(!history.length){
+      list.className="empty-state";
+      list.innerHTML='<div class="empty-icon">◷</div><strong>No saved matches yet</strong><p>Your completed job comparisons will appear here.</p>';
+      return;
+    }
+    list.className="resume-list";
+    list.innerHTML=history.map(item=>{
+      const results=Array.isArray(item.results)?item.results:[];
+      const date=item.created_at?new Date(item.created_at).toLocaleString():"Saved comparison";
+      return `<article class="panel">
+        <div class="form-footer"><strong>${escapeHtml(date)}</strong><span class="muted">${results.length} resume(s)</span></div>
+        <p>${escapeHtml((item.job_description||"").slice(0,220))}${(item.job_description||"").length>220?"…":""}</p>
+        ${results.map(result=>`<div class="resume-row"><strong>${escapeHtml(result.filename||"Resume")}</strong><b>${Number(result.score)||0}% match</b></div>`).join("")}
+      </article>`;
+    }).join("");
+  } catch(error) {
+    list.className="panel";
+    list.textContent="Could not load match history: "+error.message;
+  }
+}
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 }
@@ -109,6 +134,7 @@ $("#runMatch").addEventListener("click",async()=>{
         <p>${(result.missing_keywords||[]).length?(result.missing_keywords||[]).map(word=>`<span class="keyword-chip missing">${escapeHtml(word)}</span>`).join(" "):"No missing keywords found."}</p>
         <p class="fine-print">Keyword overlap estimate only; review the job requirements and tailor your resume honestly.</p>
       </article>`).join("")||'<div class="panel">No matching results were returned.</div>';
+    await loadMatchHistory();
     notify("Job matching completed.");
   }catch(error){notify(error.message);output.innerHTML=`<div class="panel error">${escapeHtml(error.message)}</div>`;}
   finally{button.disabled=false;button.textContent="Analyze match →"}
@@ -135,10 +161,10 @@ async function connectSupabase() {
   const { data, error } = await supabaseClient.auth.getSession();
   if (error) { notify(error.message); return; }
   activeSession = data.session;
-  if (activeSession) { await loadPrivateWorkspace(); await loadResumes(); }
+  if (activeSession) { await loadPrivateWorkspace(); await loadResumes(); await loadMatchHistory(); }
   supabaseClient.auth.onAuthStateChange(async (_event, session) => {
     activeSession = session;
-    if (session) { await loadPrivateWorkspace(); await loadResumes(); }
+    if (session) { await loadPrivateWorkspace(); await loadResumes(); await loadMatchHistory(); }
   });
 }
 async function loadPrivateWorkspace() {
