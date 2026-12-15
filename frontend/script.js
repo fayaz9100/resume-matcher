@@ -147,7 +147,7 @@ async function loadPrivateWorkspace() {
   const user = await response.json();
   const profile = document.querySelector(".profile strong");
   if (profile) profile.textContent = user.email || "Signed in";
-  notify("Signed in successfully. API workspace connection is ready for integration.");
+  // Keep successful sign-in quiet; show notifications only for actions and errors.
 }
 
 /* Sign-in wiring for the Supabase project configured above. */
