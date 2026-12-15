@@ -3,3 +3,5 @@
 
 /* Respect the HTML hidden attribute for the login panel. */
 [hidden]{display:none!important}
+
+.breadcrumb-home{border:0;background:transparent;padding:0;color:inherit;font:inherit;cursor:pointer}.breadcrumb-home:hover{color:var(--purple);text-decoration:underline}.icon-button,.more-button{cursor:pointer}.icon-button:hover,.more-button:hover{color:var(--purple);background:#f4f2ff}
