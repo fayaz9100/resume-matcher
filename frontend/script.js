@@ -159,12 +159,27 @@ async function connectSupabase() {
   });
   setupLoginHandlers();
   const { data, error } = await supabaseClient.auth.getSession();
-  if (error) { notify(error.message); return; }
-  activeSession = data.session;
-  if (activeSession) { await loadPrivateWorkspace(); await loadResumes(); await loadMatchHistory(); }
-  supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+  if (error) { loginMessage("Could not restore your sign-in session: " + error.message, true); toggleLogin(true); return; }
+  await verifyLogin(data.session);
+  if (data.session) {
+    await loadPrivateWorkspace();
+    await loadResumes();
+    await loadMatchHistory();
+  }
+  // Use one auth-state listener. Defer work outside Supabase's auth callback
+  // so session refresh and persistence are not blocked by network requests.
+  supabaseClient.auth.onAuthStateChange((_event, session) => {
     activeSession = session;
-    if (session) { await loadPrivateWorkspace(); await loadResumes(); await loadMatchHistory(); }
+    window.setTimeout(async () => {
+      if (session) {
+        await verifyLogin(session);
+        await loadPrivateWorkspace();
+        await loadResumes();
+        await loadMatchHistory();
+      } else {
+        toggleLogin(true);
+      }
+    }, 0);
   });
 }
 async function loadPrivateWorkspace() {
@@ -197,11 +212,6 @@ async function verifyLogin(session) {
 }
 function setupLoginHandlers() {
   if (!loginForm) return;
-  supabaseClient.auth.getSession().then(({data,error})=>{
-    if (error) loginMessage(error.message,true);
-    verifyLogin(data.session);
-  });
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{ verifyLogin(session); });
   loginForm.addEventListener("submit",async event=>{
     event.preventDefault();
     const button=loginForm.querySelector('button[type="submit"]');
