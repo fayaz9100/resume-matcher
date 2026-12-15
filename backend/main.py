@@ -226,9 +226,24 @@ async def ats_check(
         ("Action verbs", bool(re.search(r"\b(led|built|created|managed|developed|improved|analyzed|implemented|designed)\b", text, re.I)), "Use specific action verbs to describe your work."),
     ]
     passed = sum(1 for _, ok, _ in checks if ok)
-    return {"score": round(100 * passed / len(checks)), "checks": [
+    score = round(100 * passed / len(checks))
+    check_details = [
         {"name": name, "passed": ok, "suggestion": None if ok else tip} for name, ok, tip in checks
-    ], "disclaimer": "Heuristic guidance only; ATS systems differ and this score is not a hiring prediction."}
+    ]
+    disclaimer = "Heuristic guidance only; ATS systems differ and this score is not a hiring prediction."
+    db_request("POST", "ats_checks", user, json={
+        "user_id": user["id"], "resume_id": resume_id,
+        "score": score, "checks": check_details, "disclaimer": disclaimer
+    })
+    return {"score": score, "checks": check_details, "disclaimer": disclaimer}
+
+
+@app.get("/api/ats-history")
+def ats_history(user=Depends(current_user)):
+    return db_request("GET", "ats_checks", user, params={
+        "select": "id,resume_id,score,checks,disclaimer,created_at",
+        "user_id": f"eq.{user['id']}", "order": "created_at.desc"
+    })
 
 
 if FRONTEND_DIR.exists():
