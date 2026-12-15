@@ -96,6 +96,7 @@ async function connectSupabase() {
     activeSession = session;
     if (session) { await loadPrivateWorkspace(); await loadResumes(); }
   });
+  setupLoginHandlers();
 }
 async function loadPrivateWorkspace() {
   const response = await fetch("/api/me", { headers: { Authorization: "Bearer " + activeSession.access_token } });
@@ -126,12 +127,18 @@ async function verifyLogin(session) {
   toggleLogin(false);
   loginMessage("Signed in.");
 }
-if (supabaseClient && loginForm) {
-  supabaseClient.auth.getSession().then(({data})=>verifyLogin(data.session));
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{verifyLogin(session)});
+function setupLoginHandlers() {
+  if (!loginForm) return;
+  supabaseClient.auth.getSession().then(({data,error})=>{
+    if (error) loginMessage(error.message,true);
+    verifyLogin(data.session);
+  });
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{ verifyLogin(session); });
   loginForm.addEventListener("submit",async event=>{
     event.preventDefault();
-    const button=loginForm.querySelector("button[type=submit]");button.disabled=true;
+    const button=loginForm.querySelector('button[type="submit"]');
+    button.disabled=true;
+    loginMessage("Signing in…");
     try {
       const {data,error}=await supabaseClient.auth.signInWithPassword({
         email:document.querySelector("#loginEmail").value.trim(),
@@ -139,14 +146,18 @@ if (supabaseClient && loginForm) {
       });
       if(error) throw error;
       await verifyLogin(data.session);
-    } catch(error) { loginMessage(error.message||"Could not sign in.",true); }
-    finally { button.disabled=false; }
+    } catch(error) {
+      loginMessage(error.message||"Could not sign in.",true);
+    } finally {
+      button.disabled=false;
+    }
   });
   document.querySelector("#googleLogin").addEventListener("click",async()=>{
-    const {error}=await supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin}});
+    loginMessage("Connecting to Google…");
+    const {error}=await supabaseClient.auth.signInWithOAuth({
+      provider:"google",
+      options:{redirectTo:window.location.origin}
+    });
     if(error) loginMessage(error.message,true);
   });
-} else if(loginForm) {
-  toggleLogin(true);
-  loginMessage("Configure the Supabase URL and public anon key in script.js first.",true);
 }
