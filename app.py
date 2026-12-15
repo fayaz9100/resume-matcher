@@ -14,16 +14,34 @@ st.set_page_config(page_title="ResumeMatch AI", page_icon="🎯", layout="wide")
 
 st.markdown("""
 <style>
-#MainMenu, footer, [data-testid="stDecoration"], [data-testid="stStatusWidget"] {visibility:hidden;}
+:root { --ink:#172554; --muted:#64748b; --accent:#6257d9; --line:#e7eaf2; }
+#MainMenu, footer, [data-testid="stDecoration"], [data-testid="stStatusWidget"] {display:none !important;}
 header {background:transparent !important;}
-.stApp {background:#f6f7fc;}
-.block-container {padding-top:2rem; max-width:1180px;}
-.hero {padding:1.5rem 1.8rem; border-radius:18px; color:white;
-background:linear-gradient(120deg,#172554,#5145cd); margin-bottom:1.2rem;}
-.hero h1 {color:white; margin:0;}
-.hero p {color:#e0e7ff; margin:.35rem 0 0;}
-div.stButton > button[kind="primary"] {background:#5145cd; border:0; border-radius:10px;}
-[data-testid="stMetric"] {background:white; padding:16px; border:1px solid #e8eaf2; border-radius:14px;}
+.stApp {background:linear-gradient(180deg,#f8f9fd 0%,#f2f4fa 100%); color:var(--ink);}
+.block-container {padding:2.2rem 2rem 3rem; max-width:1160px;}
+.hero {padding:2rem 2.2rem; border:1px solid rgba(255,255,255,.18); border-radius:22px;
+color:white; background:linear-gradient(120deg,#111d42 0%,#343b82 55%,#7165df 100%);
+box-shadow:0 18px 45px rgba(35,43,100,.16); margin-bottom:1.7rem;}
+.hero h1 {color:white; font-size:2.1rem; font-weight:750; letter-spacing:-.04em; margin:0;}
+.hero p {color:#e4e8ff; font-size:1rem; margin:.55rem 0 0;}
+h1,h2,h3 {color:var(--ink); letter-spacing:-.025em;}
+p, label, .stCaption {color:#475569;}
+[data-testid="stTabs"] button {font-weight:600;}
+[data-testid="stTabs"] button[aria-selected="true"] {color:var(--accent);}
+[data-testid="stMetric"] {background:rgba(255,255,255,.92); padding:18px 20px;
+border:1px solid var(--line); border-radius:16px; box-shadow:0 5px 18px rgba(20,32,70,.04);}
+[data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea {
+border:1px solid #dce1ed; border-radius:11px; background:#fff;
+}
+div.stButton > button, div.stDownloadButton > button, a[data-testid="stLinkButton"] {
+border-radius:11px; font-weight:650; transition:all .15s ease;
+}
+div.stButton > button[kind="primary"] {background:linear-gradient(110deg,#5145cd,#7165df);
+border:0; color:white; box-shadow:0 5px 14px rgba(81,69,205,.18);}
+div.stButton > button[kind="primary"]:hover {background:#4035b5; border:0; transform:translateY(-1px);}
+[data-testid="stSidebar"] {background:#fff; border-right:1px solid var(--line);}
+[data-testid="stSidebar"] .block-container {padding:1.5rem 1rem;}
+hr {border-color:var(--line);}
 </style>
 """, unsafe_allow_html=True)
 
