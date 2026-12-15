@@ -1,0 +1,9 @@
+const pages=["dashboard","resumes","ats","match","history"];let selectedFiles=[];let toastTimer;
+const $=s=>document.querySelector(s);const $$=s=>[...document.querySelectorAll(s)];
+function notify(message){const t=$("#toast");t.textContent=message;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600)}
+function showPage(name){pages.forEach(p=>$("#page-"+p).classList.toggle("active-page",p===name));$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("#crumb").textContent=name==="ats"?"ATS Checker":name==="match"?"Match a Job":name==="history"?"Match History":name==="resumes"?"My Resumes":"Dashboard";$("#sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"})}
+$$(".nav-item").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));$$("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));$("#menuToggle").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));$("#year").textContent=new Date().getFullYear();
+$("#resumeFiles").addEventListener("change",e=>{selectedFiles=[...e.target.files];$("#selectedFiles").textContent=selectedFiles.length?selectedFiles.map(f=>f.name).join(" · "):"No files selected";$("#uploadButton").disabled=!selectedFiles.length});
+$("#uploadButton").addEventListener("click",()=>{notify("Frontend preview only: secure upload API is not connected yet.");});
+$("#runAts").addEventListener("click",()=>{if(!$("#atsResume").value&&!$("#atsFile").files.length){notify("Choose a saved resume or upload a file first.");return}notify("ATS analysis API is not connected yet.");});
+$("#runMatch").addEventListener("click",()=>{if(!$("#matchResume").selectedOptions.length){notify("Select at least one resume.");return}if(!$("#jobDescription").value.trim()){notify("Paste the job description first.");return}notify("Job matching API is not connected yet.");});
