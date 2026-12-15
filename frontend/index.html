@@ -9,9 +9,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <div class="app-shell">
+  <section id="loginPanel" class="login-panel"><div class="login-box"><div class="brand-mark">◎</div><div class="eyebrow">RESUMEMATCH AI</div><h1>Welcome back</h1><p>Sign in to access your private resume workspace.</p><form id="loginForm"><label class="field-label" for="loginEmail">Email</label><input class="field" id="loginEmail" type="email" required placeholder="you@example.com"><label class="field-label" for="loginPassword">Password</label><input class="field" id="loginPassword" type="password" required minlength="6" placeholder="Password"><button class="button button-primary full-width" type="submit">Sign in</button></form><button id="googleLogin" class="button google-button full-width" type="button">Continue with Google</button><p id="loginStatus" class="login-status">Use your existing account.</p></div></section>
+<div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#" aria-label="ResumeMatch AI home"><span class="brand-mark">◎</span><span>ResumeMatch <b>AI</b></span></a>
       <div class="workspace-label">WORKSPACE</div>
