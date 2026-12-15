@@ -7,3 +7,35 @@ $("#resumeFiles").addEventListener("change",e=>{selectedFiles=[...e.target.files
 $("#uploadButton").addEventListener("click",()=>{notify("Frontend preview only: secure upload API is not connected yet.");});
 $("#runAts").addEventListener("click",()=>{if(!$("#atsResume").value&&!$("#atsFile").files.length){notify("Choose a saved resume or upload a file first.");return}notify("ATS analysis API is not connected yet.");});
 $("#runMatch").addEventListener("click",()=>{if(!$("#matchResume").selectedOptions.length){notify("Select at least one resume.");return}if(!$("#jobDescription").value.trim()){notify("Paste the job description first.");return}notify("Job matching API is not connected yet.");});
+
+/* Supabase connection settings: replace these two placeholders with your project's URL and public anon key. */
+const SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co";
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_PUBLIC_ANON_KEY";
+let supabaseClient = null;
+let activeSession = null;
+async function connectSupabase() {
+  if (SUPABASE_URL.includes("YOUR_PROJECT_REF") || SUPABASE_ANON_KEY.includes("YOUR_SUPABASE")) {
+    notify("Add your Supabase URL and public anon key in script.js before using sign-in.");
+    return;
+  }
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
+  });
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) { notify(error.message); return; }
+  activeSession = data.session;
+  if (activeSession) await loadPrivateWorkspace();
+  supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+    activeSession = session;
+    if (session) await loadPrivateWorkspace();
+  });
+}
+async function loadPrivateWorkspace() {
+  const response = await fetch("/api/me", { headers: { Authorization: "Bearer " + activeSession.access_token } });
+  if (!response.ok) { notify("Sign-in session could not be verified."); return; }
+  const user = await response.json();
+  const profile = document.querySelector(".profile strong");
+  if (profile) profile.textContent = user.email || "Signed in";
+  notify("Signed in successfully. API workspace connection is ready for integration.");
+}
+connectSupabase();
