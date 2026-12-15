@@ -87,7 +87,32 @@ $("#runAts").addEventListener("click",async()=>{
   } catch(error){notify(error.message)}
   finally{button.disabled=false;button.textContent="Check resume"}
 });
-$("#runMatch").addEventListener("click",()=>{if(!$("#matchResume").selectedOptions.length){notify("Select at least one resume.");return}if(!$("#jobDescription").value.trim()){notify("Paste the job description first.");return}notify("Job matching API is not connected yet.");});
+$("#runMatch").addEventListener("click",async()=>{
+  const resumeIds=[...$("#matchResume").selectedOptions].map(option=>option.value).filter(Boolean);
+  const jobDescription=$("#jobDescription").value.trim();
+  if(!resumeIds.length){notify("Select at least one saved resume.");return}
+  if(!jobDescription){notify("Paste the job description first.");return}
+  const button=$("#runMatch"), output=$("#matchResults");
+  button.disabled=true; button.textContent="Analyzing…"; output.innerHTML="";
+  try{
+    const data=await apiRequest("/api/match",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({resume_ids:resumeIds,job_description:jobDescription})
+    });
+    output.innerHTML=(data.results||[]).map(result=>`
+      <article class="panel">
+        <div class="form-footer"><h3>${escapeHtml(result.filename||"Resume match")}</h3><strong class="score-badge">${Number(result.score)||0}% match</strong></div>
+        <h4>Matched keywords (${(result.matched_keywords||[]).length})</h4>
+        <p>${(result.matched_keywords||[]).length?(result.matched_keywords||[]).map(word=>`<span class="keyword-chip">${escapeHtml(word)}</span>`).join(" "):"No matching keywords found."}</p>
+        <h4>Missing keywords (${(result.missing_keywords||[]).length})</h4>
+        <p>${(result.missing_keywords||[]).length?(result.missing_keywords||[]).map(word=>`<span class="keyword-chip missing">${escapeHtml(word)}</span>`).join(" "):"No missing keywords found."}</p>
+        <p class="fine-print">Keyword overlap estimate only; review the job requirements and tailor your resume honestly.</p>
+      </article>`).join("")||'<div class="panel">No matching results were returned.</div>';
+    notify("Job matching completed.");
+  }catch(error){notify(error.message);output.innerHTML=`<div class="panel error">${escapeHtml(error.message)}</div>`;}
+  finally{button.disabled=false;button.textContent="Analyze match →"}
+});
 
 /* Supabase connection settings: replace these two placeholders with your project's URL and public anon key. */
 const SUPABASE_URL = "https://kzhlrzcgfekqyzogufkf.supabase.co";
