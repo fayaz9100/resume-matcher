@@ -25,6 +25,17 @@ box-shadow:0 18px 45px rgba(35,43,100,.16); margin-bottom:1.7rem;}
 .hero h1 {color:white; font-size:2.1rem; font-weight:750; letter-spacing:-.04em; margin:0;}
 .hero p {color:#e4e8ff; font-size:1rem; margin:.55rem 0 0;}
 h1,h2,h3 {color:var(--ink); letter-spacing:-.025em;}
+.workspace-heading {display:flex;justify-content:space-between;align-items:center;margin:.4rem 0 1.5rem;}
+.workspace-heading h1 {font-size:2rem;font-weight:760;margin:.2rem 0 .35rem;}
+.workspace-heading p {color:#64748b;margin:0;font-size:1rem;}
+.eyebrow,.section-label {font-size:.72rem;letter-spacing:.12em;font-weight:750;color:#7165df;}
+.section-label {margin:1.7rem 0 .8rem;}
+.feature-card {background:#fff;border:1px solid #e7eaf2;border-radius:18px;padding:1.35rem 1.4rem;min-height:170px;box-shadow:0 8px 24px rgba(20,32,70,.045);}
+.feature-card h3 {font-size:1.12rem;margin:.75rem 0 .4rem;}
+.feature-card p {font-size:.91rem;line-height:1.55;color:#64748b;margin:0;}
+.feature-icon {width:42px;height:42px;border-radius:13px;background:#f0efff;display:flex;align-items:center;justify-content:center;font-size:1.35rem;}
+[data-testid="stMetricLabel"] {font-weight:600;color:#64748b;}
+[data-testid="stMetricValue"] {font-weight:760;color:#172554;}
 p, label, .stCaption {color:#475569;}
 [data-testid="stTabs"] button {font-weight:600;}
 [data-testid="stTabs"] button[aria-selected="true"] {color:var(--accent);}
@@ -185,7 +196,8 @@ st.sidebar.success(f"Signed in as {st.session_state.get('user_email', 'User')}")
 if st.sidebar.button("Sign out", use_container_width=True):
     sign_out()
 
-page = st.sidebar.radio("Workspace", ["Dashboard", "My Resumes", "Match a Job", "Match History"])
+page = st.sidebar.radio("Workspace", ["Dashboard", "My Resumes", "Match a Job", "Match History"], index=["Dashboard", "My Resumes", "Match a Job", "Match History"].index(st.session_state.get("dashboard_page", "Dashboard")) if st.session_state.get("dashboard_page", "Dashboard") in ["Dashboard", "My Resumes", "Match a Job", "Match History"] else 0)
+st.session_state["dashboard_page"] = page
 
 def get_resumes():
     return sb.table("resume_records").select("id,filename,storage_path,extracted_text,created_at").eq("user_id", user_id).order("created_at", desc=True).execute().data or []
@@ -193,13 +205,35 @@ def get_resumes():
 if page == "Dashboard":
     records = get_resumes()
     history = sb.table("match_results").select("id,created_at").eq("user_id", user_id).order("created_at", desc=True).execute().data or []
+    st.markdown("""
+    <div class="workspace-heading">
+      <div><div class="eyebrow">YOUR WORKSPACE</div><h1>Good to see you again 👋</h1>
+      <p>Make every application stronger with a resume built for the role.</p></div>
+    </div>
+    """, unsafe_allow_html=True)
     a, b, c = st.columns(3)
     a.metric("Saved resumes", len(records))
     b.metric("Matches completed", len(history))
-    c.metric("Account", "Active")
-    st.subheader("Your workspace")
-    st.write("Upload resumes once, reuse them for different job descriptions, and keep your matching history in one private place.")
-    st.info("Use the sidebar to open My Resumes or Match a Job.")
+    c.metric("Account status", "Active")
+    st.markdown("<div class='section-label'>GET STARTED</div>", unsafe_allow_html=True)
+    left, right = st.columns(2, gap="large")
+    with left:
+        st.markdown("""<div class="feature-card"><div class="feature-icon">📄</div>
+        <h3>Build your resume library</h3><p>Keep your resumes in one private place and reuse them whenever you apply for a job.</p></div>""", unsafe_allow_html=True)
+        if st.button("Open my resumes →", key="dash_resumes", type="primary", use_container_width=True):
+            st.session_state["dashboard_page"] = "My Resumes"
+            st.rerun()
+    with right:
+        st.markdown("""<div class="feature-card"><div class="feature-icon">🎯</div>
+        <h3>Find your best job match</h3><p>Compare your resume with a job description and see which resume is the closest fit.</p></div>""", unsafe_allow_html=True)
+        if st.button("Match a job →", key="dash_match", type="primary", use_container_width=True):
+            st.session_state["dashboard_page"] = "Match a Job"
+            st.rerun()
+    st.markdown("<div class='section-label'>RECENT ACTIVITY</div>", unsafe_allow_html=True)
+    if history:
+        st.caption(f"You have {len(history)} saved matching result(s). Open Match History to review them.")
+    else:
+        st.info("No matches yet. Start by matching one of your resumes to a job description.")
 
 elif page == "My Resumes":
     st.subheader("My Resumes")
