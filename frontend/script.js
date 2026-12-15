@@ -4,7 +4,74 @@ function notify(message){const t=$("#toast");t.textContent=message;t.classList.a
 function showPage(name){pages.forEach(p=>$("#page-"+p).classList.toggle("active-page",p===name));$$(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("#crumb").textContent=name==="ats"?"ATS Checker":name==="match"?"Match a Job":name==="history"?"Match History":name==="resumes"?"My Resumes":"Dashboard";$("#sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"})}
 $$(".nav-item").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));$$("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));$("#menuToggle").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));$("#year").textContent=new Date().getFullYear();
 $("#resumeFiles").addEventListener("change",e=>{selectedFiles=[...e.target.files];$("#selectedFiles").textContent=selectedFiles.length?selectedFiles.map(f=>f.name).join(" · "):"No files selected";$("#uploadButton").disabled=!selectedFiles.length});
-$("#uploadButton").addEventListener("click",()=>{notify("Frontend preview only: secure upload API is not connected yet.");});
+async function apiRequest(path, options={}) {
+  if (!activeSession?.access_token) throw new Error("Please sign in again.");
+  const response = await fetch(path, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      Authorization: "Bearer " + activeSession.access_token
+    }
+  });
+  const body = await response.json().catch(()=>({}));
+  if (!response.ok) throw new Error(body.detail || body.message || "Request failed.");
+  return body;
+}
+
+async function loadResumes() {
+  try {
+    const resumes = await apiRequest("/api/resumes");
+    const list = $("#resumeList");
+    $("#resumeCount").textContent = resumes.length;
+    $("#libraryCount").textContent = resumes.length + (resumes.length === 1 ? " file" : " files");
+    if (!resumes.length) {
+      list.className = "empty-state";
+      list.innerHTML = '<div class="empty-icon">▤</div><strong>Your resume library is ready</strong><p>Uploaded resumes will appear here.</p>';
+    } else {
+      list.className = "resume-list";
+      list.innerHTML = resumes.map(item => `
+        <article class="panel resume-row">
+          <div><strong>${escapeHtml(item.filename)}</strong><small class="muted">${item.created_at ? new Date(item.created_at).toLocaleDateString() : "Saved resume"}</small></div>
+          <button class="button button-outline delete-resume" data-id="${item.id}">Delete</button>
+        </article>`).join("");
+    }
+    const options = '<option value="">Select a resume</option>' + resumes.map(item =>
+      `<option value="${item.id}">${escapeHtml(item.filename)}</option>`).join("");
+    $("#atsResume").innerHTML = options;
+    $("#matchResume").innerHTML = resumes.map(item =>
+      `<option value="${item.id}">${escapeHtml(item.filename)}</option>`).join("") || '<option disabled>No saved resumes yet</option>';
+    $("#resumeList").querySelectorAll(".delete-resume").forEach(button => {
+      button.addEventListener("click", () => deleteResume(button.dataset.id));
+    });
+  } catch (error) { notify(error.message); }
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+async function deleteResume(id) {
+  if (!confirm("Delete this resume from your private library?")) return;
+  try {
+    await apiRequest("/api/resumes/" + encodeURIComponent(id), {method:"DELETE"});
+    notify("Resume deleted.");
+    await loadResumes();
+  } catch (error) { notify(error.message); }
+}
+$("#uploadButton").addEventListener("click", async () => {
+  if (!selectedFiles.length) return;
+  const button = $("#uploadButton");
+  button.disabled = true; button.textContent = "Uploading…";
+  try {
+    for (const file of selectedFiles) {
+      const form = new FormData(); form.append("file", file);
+      await apiRequest("/api/resumes", {method:"POST", body:form});
+    }
+    selectedFiles = []; $("#resumeFiles").value = "";
+    $("#selectedFiles").textContent = "No files selected";
+    notify("Resume upload completed.");
+    await loadResumes();
+  } catch (error) { notify(error.message); }
+  finally { button.textContent = "Upload selected files"; button.disabled = !selectedFiles.length; }
+});
 $("#runAts").addEventListener("click",()=>{if(!$("#atsResume").value&&!$("#atsFile").files.length){notify("Choose a saved resume or upload a file first.");return}notify("ATS analysis API is not connected yet.");});
 $("#runMatch").addEventListener("click",()=>{if(!$("#matchResume").selectedOptions.length){notify("Select at least one resume.");return}if(!$("#jobDescription").value.trim()){notify("Paste the job description first.");return}notify("Job matching API is not connected yet.");});
 
@@ -24,10 +91,10 @@ async function connectSupabase() {
   const { data, error } = await supabaseClient.auth.getSession();
   if (error) { notify(error.message); return; }
   activeSession = data.session;
-  if (activeSession) await loadPrivateWorkspace();
+  if (activeSession) { await loadPrivateWorkspace(); await loadResumes(); }
   supabaseClient.auth.onAuthStateChange(async (_event, session) => {
     activeSession = session;
-    if (session) await loadPrivateWorkspace();
+    if (session) { await loadPrivateWorkspace(); await loadResumes(); }
   });
 }
 async function loadPrivateWorkspace() {
