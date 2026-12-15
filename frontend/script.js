@@ -85,9 +85,14 @@ async function connectSupabase() {
     notify("Add your Supabase URL and public anon key in script.js before using sign-in.");
     return;
   }
+  if (!window.supabase || !window.supabase.createClient) {
+    loginMessage("Supabase library did not load. Refresh the page and try again.", true);
+    return;
+  }
   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
   });
+  setupLoginHandlers();
   const { data, error } = await supabaseClient.auth.getSession();
   if (error) { notify(error.message); return; }
   activeSession = data.session;
@@ -96,7 +101,6 @@ async function connectSupabase() {
     activeSession = session;
     if (session) { await loadPrivateWorkspace(); await loadResumes(); }
   });
-  setupLoginHandlers();
 }
 async function loadPrivateWorkspace() {
   const response = await fetch("/api/me", { headers: { Authorization: "Bearer " + activeSession.access_token } });
@@ -106,7 +110,6 @@ async function loadPrivateWorkspace() {
   if (profile) profile.textContent = user.email || "Signed in";
   notify("Signed in successfully. API workspace connection is ready for integration.");
 }
-connectSupabase();
 
 /* Sign-in wiring for the Supabase project configured above. */
 const loginForm = document.querySelector("#loginForm");
@@ -161,3 +164,7 @@ function setupLoginHandlers() {
     if(error) loginMessage(error.message,true);
   });
 }
+
+
+// Start Supabase only after all login elements and handlers are defined.
+connectSupabase();
