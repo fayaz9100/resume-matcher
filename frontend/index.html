@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ResumeMatch AI — manage resumes, check ATS readiness and match jobs.">
+  <title>ResumeMatch AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="ResumeMatch AI home"><span class="brand-mark">◎</span><span>ResumeMatch <b>AI</b></span></a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-page="dashboard"><span>▦</span> Dashboard</button>
+        <button class="nav-item" data-page="resumes"><span>▤</span> My Resumes</button>
+        <button class="nav-item" data-page="ats"><span>◉</span> ATS Checker</button>
+        <button class="nav-item" data-page="match"><span>⌕</span> Match a Job</button>
+        <button class="nav-item" data-page="history"><span>◷</span> Match History</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="help-card"><div class="help-icon">✦</div><strong>Make your next move</strong><p>Get your resume ready for the opportunity you want.</p><button data-go="ats" class="text-button">Check my resume →</button></div>
+        <div class="profile"><div class="avatar">U</div><div><strong>Your account</strong><small>Signed-in user</small></div><button class="more-button" aria-label="Account options">···</button></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar"><button id="menuToggle" class="menu-toggle" aria-label="Toggle menu">☰</button><div class="breadcrumb">Workspace <span>/</span> <b id="crumb">Dashboard</b></div><div class="top-actions"><span class="secure-pill">● Private workspace</span><button class="icon-button" aria-label="Notifications">♧</button></div></header>
+
+      <section class="page active-page" id="page-dashboard">
+        <div class="welcome-banner"><div><div class="eyebrow light">YOUR CAREER WORKSPACE</div><h1>Make every application count.</h1><p>One place to organize your resumes, check ATS readiness and find better job matches.</p><button class="button button-white" data-go="match">Start matching <span>→</span></button></div><div class="banner-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="document-art">▤<i>✓</i></div><div class="sparkle">✦</div></div></div>
+        <div class="section-heading"><div><div class="eyebrow">OVERVIEW</div><h2>Your workspace</h2></div><span class="muted">Your progress at a glance</span></div>
+        <div class="stats-grid"><article class="stat-card"><div class="stat-top"><span>Saved resumes</span><span class="stat-icon purple">▤</span></div><strong id="resumeCount">—</strong><small>In your private library</small></article><article class="stat-card"><div class="stat-top"><span>Job matches</span><span class="stat-icon blue">⌕</span></div><strong id="matchCount">—</strong><small>Analyses completed</small></article><article class="stat-card"><div class="stat-top"><span>ATS checks</span><span class="stat-icon green">◉</span></div><strong id="atsCount">—</strong><small>Resume reviews completed</small></article></div>
+        <div class="section-heading section-gap"><div><div class="eyebrow">GET STARTED</div><h2>What would you like to do?</h2></div></div>
+        <div class="action-grid"><button class="action-card" data-go="resumes"><span class="action-icon purple">▤</span><span class="action-title">Build your resume library</span><span class="action-desc">Upload and organize your resume versions in one secure place.</span><span class="action-link">Manage resumes →</span></button><button class="action-card" data-go="ats"><span class="action-icon green">◉</span><span class="action-title">Check your ATS readiness</span><span class="action-desc">Review resume structure, readability and important content.</span><span class="action-link">Run an ATS check →</span></button><button class="action-card" data-go="match"><span class="action-icon blue">⌕</span><span class="action-title">Find your job match</span><span class="action-desc">Compare a resume with a job description and spot skill gaps.</span><span class="action-link">Match a job →</span></button></div>
+        <div class="note-box"><span>🔒</span><p><strong>Your privacy matters.</strong> Your resumes should only be accessible through your authenticated account.</p></div>
+      </section>
+
+      <section class="page" id="page-resumes">
+        <div class="page-heading"><div><div class="eyebrow">YOUR DOCUMENTS</div><h1>My Resumes</h1><p>Keep every version organized and ready for your next application.</p></div><span class="count-chip" id="libraryCount">0 files</span></div>
+        <div class="upload-panel"><div class="upload-symbol">↑</div><h3>Upload your resume</h3><p>Choose PDF or TXT files. You can add multiple versions.</p><label class="button button-primary" for="resumeFiles">Choose files</label><input id="resumeFiles" type="file" accept=".pdf,.txt" multiple hidden><div id="selectedFiles" class="selected-files">No files selected</div><button id="uploadButton" class="button button-dark" disabled>Upload selected files</button><small class="muted">Private storage · PDF and TXT supported</small></div>
+        <div class="section-heading section-gap"><div><div class="eyebrow">LIBRARY</div><h2>Saved documents</h2></div></div><div id="resumeList" class="empty-state"><div class="empty-icon">▤</div><strong>Your resume library is ready</strong><p>Uploaded resumes will appear here.</p></div>
+      </section>
+
+      <section class="page" id="page-ats">
+        <div class="page-heading"><div><div class="eyebrow">RESUME REVIEW</div><h1>ATS Checker</h1><p>Review your resume for common applicant-tracking-system issues.</p></div></div>
+        <div class="two-column"><div class="panel"><h3>Choose a resume</h3><p class="muted">Select a saved resume or upload a file to review.</p><select id="atsResume" class="field"><option value="">Select a resume</option></select><label class="field-label" for="atsFile">Or upload a PDF / TXT</label><input id="atsFile" class="field" type="file" accept=".pdf,.txt"><button id="runAts" class="button button-primary full-width">Check resume</button><p class="fine-print">The ATS review will use practical checks. Scores are estimates, not a guarantee of how every employer's ATS will rank a resume.</p></div><div class="panel soft-panel"><div class="large-icon">✦</div><h3>Know what recruiters see</h3><p>Review document readability, section structure, contact details and keyword alignment.</p><ul class="check-list"><li>Document readability</li><li>Resume section checks</li><li>Job keyword alignment</li><li>Actionable improvement tips</li></ul></div></div><div id="atsResults" class="result-area" aria-live="polite"></div>
+      </section>
+
+      <section class="page" id="page-match">
+        <div class="page-heading"><div><div class="eyebrow">JOB ALIGNMENT</div><h1>Match a Job</h1><p>Compare your experience with the role you're applying for.</p></div></div>
+        <div class="panel match-panel"><label class="field-label" for="matchResume">Choose resume(s)</label><select id="matchResume" class="field" multiple size="4"><option disabled>Saved resumes will load here</option></select><label class="field-label" for="jobDescription">Job description</label><textarea id="jobDescription" class="field textarea" placeholder="Paste the job description here — include responsibilities, skills and qualifications..." rows="9"></textarea><div class="form-footer"><span class="muted">Tip: Include the complete job description for a more useful comparison.</span><button id="runMatch" class="button button-primary">Analyze match →</button></div></div><div id="matchResults" class="result-area" aria-live="polite"></div>
+      </section>
+
+      <section class="page" id="page-history">
+        <div class="page-heading"><div><div class="eyebrow">YOUR ACTIVITY</div><h1>Match History</h1><p>Return to your previous job comparisons.</p></div></div><div id="historyList" class="empty-state"><div class="empty-icon">◷</div><strong>No saved matches yet</strong><p>Your completed job comparisons will appear here.</p></div>
+      </section>
+      <footer class="footer">© <span id="year"></span> ResumeMatch AI <span>Built to help you move forward.</span></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="script.js"></script>
+</body>
+</html>
