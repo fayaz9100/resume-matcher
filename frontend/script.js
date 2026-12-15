@@ -72,7 +72,21 @@ $("#uploadButton").addEventListener("click", async () => {
   } catch (error) { notify(error.message); }
   finally { button.textContent = "Upload selected files"; button.disabled = !selectedFiles.length; }
 });
-$("#runAts").addEventListener("click",()=>{if(!$("#atsResume").value&&!$("#atsFile").files.length){notify("Choose a saved resume or upload a file first.");return}notify("ATS analysis API is not connected yet.");});
+$("#runAts").addEventListener("click",async()=>{
+  const resumeId=$("#atsResume").value;
+  const file=$("#atsFile").files[0];
+  if(!resumeId&&!file){notify("Choose a saved resume or upload a file first.");return}
+  const button=$("#runAts"), output=$("#atsResults");
+  button.disabled=true; button.textContent="Analyzing…"; output.innerHTML="";
+  try {
+    const form=new FormData();
+    if(resumeId) form.append("resume_id",resumeId);
+    else form.append("file",file);
+    const result=await apiRequest("/api/ats-check",{method:"POST",body:form});
+    output.innerHTML=`<div class="panel"><h3>ATS Readiness Score: ${result.score}%</h3><p class="muted">Practical resume checks</p><div class="resume-list">${result.checks.map(check=>`<article class="resume-row"><div><strong>${escapeHtml(check.name)}</strong><small class="muted">${check.passed?"Passed":"Needs improvement"}${check.suggestion?" — "+escapeHtml(check.suggestion):""}</small></div><b>${check.passed?"✓":"!"}</b></article>`).join("")}</div><p class="fine-print">${escapeHtml(result.disclaimer)}</p></div>`;
+  } catch(error){notify(error.message)}
+  finally{button.disabled=false;button.textContent="Check resume"}
+});
 $("#runMatch").addEventListener("click",()=>{if(!$("#matchResume").selectedOptions.length){notify("Select at least one resume.");return}if(!$("#jobDescription").value.trim()){notify("Paste the job description first.");return}notify("Job matching API is not connected yet.");});
 
 /* Supabase connection settings: replace these two placeholders with your project's URL and public anon key. */
