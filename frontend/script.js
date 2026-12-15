@@ -39,3 +39,47 @@ async function loadPrivateWorkspace() {
   notify("Signed in successfully. API workspace connection is ready for integration.");
 }
 connectSupabase();
+
+/* Sign-in wiring for the Supabase project configured above. */
+const loginForm = document.querySelector("#loginForm");
+const loginStatus = document.querySelector("#loginStatus");
+function loginMessage(message, isError=false) {
+  loginStatus.textContent = message;
+  loginStatus.classList.toggle("error", isError);
+}
+function toggleLogin(show) {
+  document.querySelector("#loginPanel").hidden = !show;
+  document.querySelector(".app-shell").style.visibility = show ? "hidden" : "visible";
+}
+async function verifyLogin(session) {
+  if (!session) { toggleLogin(true); return; }
+  activeSession = session;
+  const response = await fetch("/api/me", {headers:{Authorization:"Bearer "+session.access_token}});
+  if (!response.ok) { loginMessage("Session verification failed. Please sign in again.", true); toggleLogin(true); return; }
+  toggleLogin(false);
+  loginMessage("Signed in.");
+}
+if (supabaseClient && loginForm) {
+  supabaseClient.auth.getSession().then(({data})=>verifyLogin(data.session));
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{verifyLogin(session)});
+  loginForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=loginForm.querySelector("button[type=submit]");button.disabled=true;
+    try {
+      const {data,error}=await supabaseClient.auth.signInWithPassword({
+        email:document.querySelector("#loginEmail").value.trim(),
+        password:document.querySelector("#loginPassword").value
+      });
+      if(error) throw error;
+      await verifyLogin(data.session);
+    } catch(error) { loginMessage(error.message||"Could not sign in.",true); }
+    finally { button.disabled=false; }
+  });
+  document.querySelector("#googleLogin").addEventListener("click",async()=>{
+    const {error}=await supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin}});
+    if(error) loginMessage(error.message,true);
+  });
+} else if(loginForm) {
+  toggleLogin(true);
+  loginMessage("Configure the Supabase URL and public anon key in script.js first.",true);
+}
