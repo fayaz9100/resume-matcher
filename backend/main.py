@@ -8,7 +8,7 @@ from pathlib import Path
 
 import httpx
 import pdfplumber
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -197,8 +197,25 @@ def match_history(user=Depends(current_user)):
 
 
 @app.post("/api/ats-check")
-async def ats_check(file: UploadFile = File(...), user=Depends(current_user)):
-    text = extract_text(file.filename or "resume.txt", await file.read())
+async def ats_check(
+    file: UploadFile | None = File(default=None),
+    resume_id: str | None = Form(default=None),
+    user=Depends(current_user)
+):
+    if resume_id:
+        rows = db_request("GET", "resume_records", user, params={
+            "select": "id,extracted_text", "id": f"eq.{resume_id}",
+            "user_id": f"eq.{user['id']}"
+        })
+        if not rows:
+            raise HTTPException(404, "Saved resume not found.")
+        text = rows[0].get("extracted_text") or ""
+        if not text.strip():
+            raise HTTPException(400, "No searchable text was extracted from this resume.")
+    elif file:
+        text = extract_text(file.filename or "resume.txt", await file.read())
+    else:
+        raise HTTPException(400, "Choose a saved resume or upload a PDF/TXT file.")
     checks = [
         ("Contact details", bool(re.search(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}", text)), "Add a professional email address."),
         ("Phone number", bool(re.search(r"(\+?\d[\d\s().-]{7,}\d)", text)), "Add a reachable phone number."),
